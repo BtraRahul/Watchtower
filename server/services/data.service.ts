@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { DataIssue, UsageRow } from "../types";
+import type { DataIssue, UsageRow } from "../types.js";
 
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
   const date = new Date(`${value}T00:00:00Z`);

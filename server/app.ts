@@ -1,8 +1,8 @@
 import express, { type Express } from "express";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { createApiRouter } from "./routes/api.routes";
-import type { DataIssue, UsageRow } from "./types";
+import { createApiRouter } from "./routes/api.routes.js";
+import type { DataIssue, UsageRow } from "./types.js";
 
 /**
  * Build the Express app. Locally, pass `staticDir` to also serve the built client.

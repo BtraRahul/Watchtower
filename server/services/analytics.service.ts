@@ -6,7 +6,7 @@ import type {
   UsageFilter,
   UsageRow,
   UsageTotals,
-} from "../types";
+} from "../types.js";
 
 export function filterRows(rows: readonly UsageRow[], filters: UsageFilter): UsageRow[] {
   const service = filters.service?.trim().toLowerCase();

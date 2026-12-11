@@ -1,5 +1,5 @@
-import { filterRows, latency, totals } from "./analytics.service";
-import type { ServiceStatus, ServiceSummary, UsageRow } from "../types";
+import { filterRows, latency, totals } from "./analytics.service.js";
+import type { ServiceStatus, ServiceSummary, UsageRow } from "../types.js";
 
 export type InsightMetric = "errorRate" | "meanDailyP95" | "requests" | "cost";
 export type Insight = {

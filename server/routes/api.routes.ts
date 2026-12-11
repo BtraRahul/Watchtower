@@ -8,9 +8,9 @@ import {
   previousPeriodRows,
   totals,
   latency,
-} from "../services/analytics.service";
-import type { DataIssue, UsageFilter, UsageRow } from "../types";
-import { classifyService, detectInsights } from "../services/insights.service";
+} from "../services/analytics.service.js";
+import type { DataIssue, UsageFilter, UsageRow } from "../types.js";
+import { classifyService, detectInsights } from "../services/insights.service.js";
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD").refine((value) => {
   const parsed = new Date(`${value}T00:00:00Z`);
