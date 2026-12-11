@@ -14,6 +14,7 @@ export type DataIssue = {
   service: string;
   action: string;
   detail: string;
+  values?: { requests?: number; cost_usd?: number; keptService?: string };
 };
 
 export type UsageFilter = {
@@ -38,4 +39,5 @@ export type LatencySummary = {
 };
 
 export type ServiceSummary = UsageTotals & LatencySummary & { service: string };
+export type ServiceStatus = "Worsening" | "Slow, stable" | "OK";
 export type DailyPoint = UsageTotals & LatencySummary & { date: string };

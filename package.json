@@ -6,30 +6,36 @@
   "scripts": {
     "start": "npm run build && node --import tsx server/index.ts",
     "build": "vite build --config client/vite.config.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prestart": "npm install"
   },
   "dependencies": {
-    "@vitejs/plugin-react": "latest",
-    "class-variance-authority": "latest",
-    "clsx": "latest",
-    "express": "latest",
-    "lucide-react": "latest",
-    "react": "latest",
-    "react-dom": "latest",
-    "recharts": "latest",
-    "tailwind-merge": "latest",
-    "zod": "latest"
+    "@vitejs/plugin-react": "6.3.1",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "cn": "0.5.2",
+    "express": "5.3.0",
+    "lucide-react": "1.90.0",
+    "radix-ui": "1.8.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "recharts": "3.11.3",
+    "tailwind-merge": "3.7.3",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "latest",
-    "@types/express": "latest",
-    "@types/node": "latest",
-    "@types/react": "latest",
-    "@types/react-dom": "latest",
-    "tailwindcss": "latest",
-    "tsx": "latest",
-    "typescript": "latest",
-    "vite": "latest",
-    "vitest": "latest"
+    "@tailwindcss/vite": "4.3.5",
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

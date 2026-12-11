@@ -13,7 +13,7 @@ const usageSchema = z.object({
   requests: z.number().int().nonnegative(),
   errors: z.number().int().nonnegative(),
   p95_ms: z.number().finite().nonnegative().nullable(),
-  cost_usd: z.number().finite(),
+  cost_usd: z.number().finite().nullable(),
 }).refine((row) => row.errors <= row.requests, {
   message: "errors cannot exceed requests",
   path: ["errors"],
@@ -41,7 +41,7 @@ function normalRangeScore(candidate: ValidRow, baseline: ValidRow[]): number {
     (row) => row.requests,
     (row) => row.requests === 0 ? null : row.errors / row.requests,
     (row) => row.p95_ms,
-    (row) => row.cost_usd < 0 ? null : row.cost_usd,
+    (row) => row.cost_usd === null || row.cost_usd < 0 ? null : row.cost_usd,
   ];
 
   let score = 0;
@@ -58,8 +58,9 @@ function normalRangeScore(candidate: ValidRow, baseline: ValidRow[]): number {
   return score;
 }
 
-function issue(type: DataIssue["type"], row: { date: string; service: string }, action: string, detail: string): DataIssue {
-  return { type, date: row.date, service: row.service, action, detail };
+function issue(type: DataIssue["type"], row: { date: string; service: string }, action: string,
+  detail: string, values?: DataIssue["values"]): DataIssue {
+  return { type, date: row.date, service: row.service, action, detail, ...(values ? { values } : {}) };
 }
 
 /** Clean supplied records without mutating the source data or inventing missing values. */
@@ -125,18 +126,20 @@ export function cleanUsage(raw: unknown): { rows: UsageRow[]; issues: DataIssue[
     kept.push(ranked[0].row);
     for (const rejected of ranked.slice(1)) {
       issues.push(issue("conflict", { date: rejected.row.date, service: rejected.originalService },
-        "quarantined", `Conflicting service/day record; other row fits ${rejected.row.service}'s normal range more closely. Values: ${JSON.stringify(rejected.row)}`));
+        "quarantined", `Conflicting service/day record; other row fits ${rejected.row.service}'s normal range more closely. Values: ${JSON.stringify(rejected.row)}`,
+        { requests: rejected.row.requests, keptService: ranked[0].row.service }));
     }
   }
 
   const rows: UsageRow[] = kept.map((row) => {
-    if (row.cost_usd < 0) {
-      issues.push(issue("negative_cost", row, "set to null", `Invalid negative cost_usd: ${row.cost_usd}.`));
+    if (row.cost_usd !== null && row.cost_usd < 0) {
+      issues.push(issue("negative_cost", row, "set to null", `Invalid negative cost_usd: ${row.cost_usd}.`,
+        { cost_usd: row.cost_usd }));
     }
     if (row.p95_ms === null) {
       issues.push(issue("null_p95", row, "kept null", "p95_ms is unavailable."));
     }
-    return { ...row, cost_usd: row.cost_usd < 0 ? null : row.cost_usd };
+    return { ...row, cost_usd: row.cost_usd !== null && row.cost_usd < 0 ? null : row.cost_usd };
   });
 
   rows.sort((a, b) => a.date.localeCompare(b.date) || a.service.localeCompare(b.service));

@@ -56,7 +56,7 @@ export function latency(rows: readonly UsageRow[]): LatencySummary {
   };
 }
 
-export function previousPeriod(rows: readonly UsageRow[], range: DateRange): UsageTotals {
+export function previousPeriodRows(rows: readonly UsageRow[], range: DateRange): UsageRow[] {
   const start = Date.parse(`${range.startDate}T00:00:00Z`);
   const end = Date.parse(`${range.endDate}T00:00:00Z`);
   if (!Number.isFinite(start) || !Number.isFinite(end) || start > end) {
@@ -65,11 +65,15 @@ export function previousPeriod(rows: readonly UsageRow[], range: DateRange): Usa
   const duration = end - start + 86_400_000;
   const previousEnd = new Date(start - 86_400_000).toISOString().slice(0, 10);
   const previousStart = new Date(start - duration).toISOString().slice(0, 10);
-  return totals(filterRows(rows, {
+  return filterRows(rows, {
     service: range.service,
     startDate: previousStart,
     endDate: previousEnd,
-  }));
+  });
+}
+
+export function previousPeriod(rows: readonly UsageRow[], range: DateRange): UsageTotals {
+  return totals(previousPeriodRows(rows, range));
 }
 
 export function perService(rows: readonly UsageRow[]): ServiceSummary[] {

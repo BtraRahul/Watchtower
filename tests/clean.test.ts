@@ -35,6 +35,8 @@ describe("cleanUsage", () => {
     ]));
     expect(rows.find((item) => item.date === "2026-10-19" && item.service === "payments-api")?.requests).toBe(95398);
     expect(rows.find((item) => item.date === "2026-10-09" && item.service === "search")?.cost_usd).toBeNull();
+    expect(issues.find((item) => item.type === "conflict")?.values).toMatchObject({ requests: 588035, keptService: "payments-api" });
+    expect(issues.find((item) => item.type === "negative_cost")?.values).toMatchObject({ cost_usd: -130.28 });
     expect(rows).toEqual([...rows].sort((a, b) => a.date.localeCompare(b.date) || a.service.localeCompare(b.service)));
   });
 
@@ -49,6 +51,13 @@ describe("cleanUsage", () => {
     expect(issues.filter((item) => item.type === "invalid")).toHaveLength(3);
   });
 
+  it("keeps a record with null cost without treating it as invalid", () => {
+    const { rows, issues } = cleanUsage([row({ cost_usd: null })]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].cost_usd).toBeNull();
+    expect(issues).toEqual([]);
+  });
+
   it("normalizes names, drops exact duplicates, and reports a missing day", () => {
     const { rows, issues } = cleanUsage([
       row({ service: " Search " }),
@@ -57,7 +66,24 @@ describe("cleanUsage", () => {
     ]);
     expect(rows.map((item) => item.service)).toEqual(["search", "search"]);
     expect(issues.map((item) => item.type)).toEqual(expect.arrayContaining(["duplicate", "missing"]));
+    expect(issues).toContainEqual(expect.objectContaining({
+      type: "duplicate", date: "2026-10-01", service: "search", action: "dropped",
+    }));
     expect(issues.find((item) => item.type === "missing")?.date).toBe("2026-10-02");
+  });
+
+  it("sorts out-of-order input and logs the moved record", () => {
+    const { rows, issues } = cleanUsage([
+      row({ date: "2026-10-03", service: "search" }),
+      row({ date: "2026-10-02", service: "ledger" }),
+      row({ date: "2026-10-02", service: "auth-api" }),
+    ]);
+    expect(rows.map(({ date, service }) => `${date}:${service}`)).toEqual([
+      "2026-10-02:auth-api", "2026-10-02:ledger", "2026-10-03:search",
+    ]);
+    expect(issues).toContainEqual(expect.objectContaining({
+      type: "out_of_order", date: "2026-10-02", service: "ledger", action: "sorted",
+    }));
   });
 
   it("uses uncontested days to resolve a conflict regardless of row order", () => {

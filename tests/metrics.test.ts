@@ -1,10 +1,13 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { cleanUsage } from "../server/services/data.service";
 import {
   dailySeries,
   filterRows,
   latency,
   perService,
   previousPeriod,
+  previousPeriodRows,
   totals,
 } from "../server/services/analytics.service";
 import type { UsageRow } from "../server/types";
@@ -23,6 +26,36 @@ function row(overrides: Partial<UsageRow> = {}): UsageRow {
 }
 
 describe("analytics", () => {
+  it("matches the real dataset's overall and search error rates", () => {
+    const raw: unknown = JSON.parse(readFileSync(new URL("../data/service-usage.json", import.meta.url), "utf8"));
+    const { rows } = cleanUsage(raw);
+    expect(totals(rows).errorRate).toBeCloseTo(0.379, 3);
+    expect(totals(filterRows(rows, {
+      service: "search", startDate: "2026-10-17", endDate: "2026-10-23",
+    })).errorRate).toBeCloseTo(0.841, 3);
+    expect(totals(filterRows(rows, {
+      service: "search", startDate: "2026-10-24", endDate: "2026-10-30",
+    })).errorRate).toBeCloseTo(2.695, 3);
+  });
+
+  it("excludes the real negative search cost and quarantined payments conflict from totals", () => {
+    const raw: unknown = JSON.parse(readFileSync(new URL("../data/service-usage.json", import.meta.url), "utf8"));
+    const { rows, issues } = cleanUsage(raw);
+    const searchOct9 = filterRows(rows, { service: "search", startDate: "2026-10-09", endDate: "2026-10-09" });
+    expect(searchOct9).toHaveLength(1);
+    expect(totals(searchOct9)).toMatchObject({ cost: null, costPer1k: null });
+    expect(issues).toContainEqual(expect.objectContaining({
+      type: "negative_cost", service: "search", date: "2026-10-09",
+    }));
+
+    const paymentsOct19 = filterRows(rows, { service: "payments-api", startDate: "2026-10-19", endDate: "2026-10-19" });
+    expect(paymentsOct19).toHaveLength(1);
+    expect(totals(paymentsOct19).requests).toBe(95_398);
+    expect(issues).toContainEqual(expect.objectContaining({
+      type: "conflict", service: "Payments-API", date: "2026-10-19", action: "quarantined",
+    }));
+  });
+
   it("weights error rate by requests in a hand-built two-row case", () => {
     const result = totals([
       row({ requests: 100, errors: 10 }),
@@ -68,6 +101,8 @@ describe("analytics", () => {
       .toHaveLength(2);
     expect(previousPeriod(rows, { service: "search", startDate: "2026-10-03", endDate: "2026-10-04" }))
       .toMatchObject({ requests: 30, errors: 3, errorRate: 10 });
+    expect(previousPeriodRows(rows, { service: "search", startDate: "2026-10-03", endDate: "2026-10-04" })
+      .map((item) => item.date)).toEqual(["2026-10-01", "2026-10-02"]);
   });
 
   it("sorts services by worst weighted error rate and daily points by date", () => {

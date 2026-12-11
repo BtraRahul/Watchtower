@@ -3,3 +3,8 @@ dist/
 .env
 /service-usage.json
 /PROJECT_CONTEXT.md
+/.aws/
+/.codex/
+/.agents/
+/public/
+/.vercel/

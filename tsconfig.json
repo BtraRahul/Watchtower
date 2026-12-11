@@ -11,7 +11,8 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "paths": { "@/*": ["./client/src/*"] }
   },
-  "include": ["client/src", "client/vite.config.ts", "server", "tests"]
+  "include": ["client/src", "client/vite.config.ts", "server", "tests", "app.ts"]
 }
