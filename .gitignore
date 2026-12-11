@@ -6,5 +6,4 @@ dist/
 /.aws/
 /.codex/
 /.agents/
-/public/
 /.vercel/
